@@ -351,7 +351,7 @@ class LogStash::Codecs::Collectd < LogStash::Codecs::Base
 
     key = get_key(user)
     return false if key.nil?
-    return digest(user, payload, key) == signature
+    return OpenSSL.secure_compare(digest(user, payload, key), signature)
   end # def verify_signature
 
   private
@@ -418,6 +418,7 @@ class LogStash::Codecs::Collectd < LogStash::Codecs::Base
 
     collectd = {}
     was_encrypted = false
+    was_signed = false
 
     while payload.length > 0 do
       typenum = (payload.slice!(0) << 8) + payload.slice!(0)
@@ -440,6 +441,7 @@ class LogStash::Codecs::Collectd < LogStash::Codecs::Base
       case typenum
       when SIGNATURE_TYPE
         raise(EncryptionError) unless verify_signature(values[0], values[1], payload)
+        was_signed = true
         next
       when ENCRYPTION_TYPE
         payload = decrypt_packet(values[0], values[1], values[2])
@@ -449,6 +451,7 @@ class LogStash::Codecs::Collectd < LogStash::Codecs::Base
       end
 
       raise(EncryptionError) if !was_encrypted and @security_level == SECURITY_ENCR
+      raise(EncryptionError) if !was_encrypted and !was_signed and @security_level == SECURITY_SIGN
 
       # Fill in the fields.
       if values.is_a?(Array)

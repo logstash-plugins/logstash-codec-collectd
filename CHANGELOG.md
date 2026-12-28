@@ -1,3 +1,6 @@
+## 3.1.2
+  - Fix: `security_level => "Sign"` now drops packets that are not signed. Clients must sign their data.
+
 ## 3.1.1
   - Fix: replace deprecated `File.exists?` with `File.exist?` for Ruby 3.4 (JRuby 10) compatibility [#36](https://github.com/logstash-plugins/logstash-codec-collectd/pull/36)
 
